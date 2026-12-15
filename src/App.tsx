@@ -490,9 +490,11 @@ export default function App() {
     async (path: string, content: string) => {
       try {
         await fs.writeFile(path, content);
+        return true;
       } catch (e) {
         console.error("Failed to save file:", e);
         toast.error(`Failed to save file: ${e}`);
+        return false;
       }
     },
     [fs, toast],

@@ -1,3 +1,4 @@
+import { createSaveQueue } from "../src/utils/saveQueue.ts";
 import assert from "node:assert/strict";
 
 import { cellSourceToString, formatBytes, getFileType } from "../src/types.ts";
@@ -992,3 +993,15 @@ assert.equal(parsePdfAnnotationData('{"version":1,"pages":{"1":{"ink":"bad"}}}')
 assert.equal(parsePdfAnnotationData("not-json"), null);
 
 console.log("Utility checks passed.");
+
+const saves = createSaveQueue("original");
+const writes = [];
+const write = async (value) => {
+  writes.push(value);
+  return writes.length > 1;
+};
+await saves.save("edited", write);
+await saves.save("edited", write);
+await saves.save("edited", write);
+await Promise.all([saves.save("next", write), saves.save("edited", write)]);
+assert.deepEqual(writes, ["edited", "edited", "next", "edited"]);

@@ -1,3 +1,4 @@
+import { createSaveQueue } from "../utils/saveQueue";
 import { useCallback, useEffect, useRef } from "react";
 import { EditorState } from "@codemirror/state";
 import {
@@ -24,11 +25,11 @@ import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
 import { rust } from "@codemirror/lang-rust";
 import { html } from "@codemirror/lang-html";
-import { resolveCodeLanguage, shouldPersistCodeContent } from "../utils/codeEditor";
+import { resolveCodeLanguage } from "../utils/codeEditor";
 
 interface CodeEditorProps {
   content: string;
-  onSave: (content: string) => void;
+  onSave: (content: string) => Promise<boolean>;
   filePath: string;
   language?: string;
 }
@@ -38,7 +39,7 @@ export default function CodeEditor({ content, onSave, filePath, language }: Code
   const viewRef = useRef<EditorView | null>(null);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestContentRef = useRef(content);
-  const lastSavedRef = useRef(content);
+  const saves = useRef(createSaveQueue(content));
   const documentForPathRef = useRef({ filePath, content });
 
   if (documentForPathRef.current.filePath !== filePath) {
@@ -64,17 +65,13 @@ export default function CodeEditor({ content, onSave, filePath, language }: Code
     }
   };
 
-  const persistContent = useCallback(
-    (nextContent: string) => {
-      if (!shouldPersistCodeContent(nextContent, lastSavedRef.current)) {
-        return;
-      }
-
-      lastSavedRef.current = nextContent;
-      onSave(nextContent);
-    },
-    [onSave],
-  );
+  const saveRef = useRef(onSave);
+  useEffect(() => {
+    saveRef.current = onSave;
+  }, [onSave]);
+  const persistContent = useCallback((nextContent: string) => {
+    void saves.current.save(nextContent, saveRef.current);
+  }, []);
 
   const flushPendingSave = useCallback(() => {
     if (saveTimeoutRef.current) {
@@ -153,7 +150,6 @@ export default function CodeEditor({ content, onSave, filePath, language }: Code
   useEffect(() => {
     if (viewRef.current && content !== viewRef.current.state.doc.toString()) {
       latestContentRef.current = content;
-      lastSavedRef.current = content;
       viewRef.current.dispatch({
         changes: {
           from: 0,
@@ -162,7 +158,7 @@ export default function CodeEditor({ content, onSave, filePath, language }: Code
         },
       });
     }
-    lastSavedRef.current = content;
+    saves.current.reset(content);
     latestContentRef.current = content;
   }, [content]);
 

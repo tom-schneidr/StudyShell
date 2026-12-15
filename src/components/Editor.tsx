@@ -23,7 +23,7 @@ interface EditorProps {
   binaryLoading: boolean;
   notebookData: NotebookData | null;
   pdfAnnotations: PdfAnnotationData | null;
-  onSaveFile: (path: string, content: string) => void;
+  onSaveFile: (path: string, content: string) => Promise<boolean>;
   onSelectTab: (node: FileNode) => void;
   onCloseTab: (path: string, e?: React.MouseEvent) => void;
   onUpdatePdfAnnotations: (path: string, annotations: PdfAnnotationData) => void;
@@ -164,7 +164,11 @@ export default function Editor({
       case "svg":
         return content !== null ? (
           <div className="h-full flex items-center justify-center p-8 bg-white/5 overflow-auto">
-            <div className="max-w-full max-h-full" dangerouslySetInnerHTML={{ __html: content }} />
+            <img
+              alt={node.name}
+              className="max-w-full max-h-full"
+              src={"data:image/svg+xml;charset=utf-8," + encodeURIComponent(content)}
+            />
           </div>
         ) : (
           <div className="flex items-center justify-center h-full text-shell-text-muted">
@@ -176,6 +180,7 @@ export default function Editor({
         return content !== null ? (
           <Suspense fallback={<ContentLoading label="Loading code editor..." />}>
             <CodeEditor
+              key={node.path}
               content={content}
               onSave={(val) => onSaveFile(node.path, val)}
               filePath={node.path}
@@ -200,6 +205,7 @@ export default function Editor({
             }
           >
             <MarkdownEditor
+              key={node.path}
               content={content}
               onSave={(val) => onSaveFile(node.path, val)}
               filePath={node.path}

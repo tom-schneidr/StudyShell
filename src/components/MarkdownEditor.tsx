@@ -1,3 +1,4 @@
+import { createSaveQueue } from "../utils/saveQueue";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useEditor, EditorContent } from "@tiptap/react";
@@ -36,7 +37,7 @@ import {
 
 interface MarkdownEditorProps {
   content: string;
-  onSave: (content: string) => void;
+  onSave: (content: string) => Promise<boolean>;
   filePath: string;
   isMarkdown: boolean;
   onSaveAsset?: (documentPath: string, filename: string, base64: string) => Promise<string>;
@@ -82,7 +83,7 @@ export default function MarkdownEditor({
   const [isEditMode, setIsEditMode] = useState(!isMarkdown);
   const [rawContent, setRawContent] = useState(content);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastSavedRef = useRef(content);
+  const saves = useRef(createSaveQueue(content));
   const isInitialLoadRef = useRef(true);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const previewContainerRef = useRef<HTMLDivElement>(null);
@@ -167,10 +168,7 @@ export default function MarkdownEditor({
 
       saveTimeoutRef.current = setTimeout(() => {
         const html = editor.getHTML();
-        if (html !== lastSavedRef.current) {
-          lastSavedRef.current = html;
-          onSave(html);
-        }
+        void saves.current.save(html, onSave);
       }, 1000);
     },
   });
@@ -178,7 +176,7 @@ export default function MarkdownEditor({
   // Update content when file changes
   useEffect(() => {
     setRawContent(content);
-    lastSavedRef.current = content;
+    saves.current.reset(content);
     if (editor) {
       isInitialLoadRef.current = true;
       const html = isMarkdown ? renderMath(marked.parse(content) as string) : content;
@@ -244,10 +242,7 @@ export default function MarkdownEditor({
       }
 
       saveTimeoutRef.current = setTimeout(() => {
-        if (value !== lastSavedRef.current) {
-          lastSavedRef.current = value;
-          onSave(value);
-        }
+        void saves.current.save(value, onSave);
       }, 1000);
     },
     [onSave],

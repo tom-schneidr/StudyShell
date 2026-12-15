@@ -84,7 +84,7 @@ export default function MarkdownEditor({
   const [rawContent, setRawContent] = useState(content);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saves = useRef(createSaveQueue(content));
-  const isInitialLoadRef = useRef(true);
+
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const previewContainerRef = useRef<HTMLDivElement>(null);
   const headings = useMemo(
@@ -147,6 +147,7 @@ export default function MarkdownEditor({
   };
 
   const editor = useEditor({
+    immediatelyRender: false,
     extensions: [StarterKit],
     content: htmlContent,
     editable: isEditMode && !isMarkdown,
@@ -156,17 +157,14 @@ export default function MarkdownEditor({
       },
     },
     onUpdate: ({ editor }) => {
-      if (isInitialLoadRef.current) {
-        isInitialLoadRef.current = false;
-        return;
-      }
-
+      if (isMarkdown) return;
       // Debounce autosave — only in WYSIWYG edit mode for non-markdown files
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
       }
 
       saveTimeoutRef.current = setTimeout(() => {
+        if (editor.isDestroyed) return;
         const html = editor.getHTML();
         void saves.current.save(html, onSave);
       }, 1000);
@@ -177,27 +175,16 @@ export default function MarkdownEditor({
   useEffect(() => {
     setRawContent(content);
     saves.current.reset(content);
-    if (editor) {
-      isInitialLoadRef.current = true;
-      const html = isMarkdown ? renderMath(marked.parse(content) as string) : content;
-      editor.commands.setContent(html);
+    if (!isMarkdown && editor && !editor.isDestroyed) {
+      editor.commands.setContent(content, { emitUpdate: false });
     }
-    // Reset to preview for markdown, edit for others
     setIsEditMode(!isMarkdown);
   }, [content, editor, filePath, isMarkdown]);
 
-  // Toggle between edit & preview for markdown
   useEffect(() => {
-    if (!editor || !isMarkdown) return;
-    if (isEditMode) {
-      // Switching TO edit mode — nothing to do for TipTap, we show raw textarea
-    } else {
-      // Switching TO preview — re-render from the raw content
-      isInitialLoadRef.current = true;
-      const html = renderMath(marked.parse(rawContent) as string);
-      editor.commands.setContent(html);
-      editor.setEditable(false);
-    }
+    if (!editor || editor.isDestroyed || !isMarkdown || isEditMode) return;
+    const html = renderMath(marked.parse(rawContent) as string);
+    editor.commands.setContent(html, { emitUpdate: false });
   }, [editor, isEditMode, isMarkdown, rawContent]);
 
   useEffect(() => {
@@ -242,6 +229,7 @@ export default function MarkdownEditor({
       }
 
       saveTimeoutRef.current = setTimeout(() => {
+        saveTimeoutRef.current = null;
         void saves.current.save(value, onSave);
       }, 1000);
     },
@@ -339,7 +327,7 @@ export default function MarkdownEditor({
     }
   };
 
-  if (!editor) return null;
+  if (!editor || editor.isDestroyed) return null;
 
   const ToolbarButton = ({
     onClick,
@@ -513,6 +501,13 @@ export default function MarkdownEditor({
               ref={textareaRef}
               value={rawContent}
               onChange={(e) => handleRawChange(e.target.value)}
+              onBlur={(event) => {
+                if (saveTimeoutRef.current) {
+                  clearTimeout(saveTimeoutRef.current);
+                  saveTimeoutRef.current = null;
+                  void saves.current.save(event.currentTarget.value, onSave);
+                }
+              }}
               onPaste={handlePaste}
               className="w-full h-full bg-transparent text-shell-text text-[13px] leading-[1.8]
                 font-mono p-8 outline-none resize-none"

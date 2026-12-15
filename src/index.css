@@ -12,7 +12,7 @@
   --color-shell-border-subtle: #151820;
   --color-shell-text: #e8eaf0;
   --color-shell-text-secondary: #8b90a0;
-  --color-shell-text-muted: #555a6e;
+  --color-shell-text-muted: #848ba1;
   --color-shell-accent: #6c8aff;
   --color-shell-accent-hover: #8ba3ff;
   --color-shell-accent-glow: rgba(108, 138, 255, 0.15);
@@ -46,7 +46,7 @@
   --color-shell-border-subtle: #f1f5f9;
   --color-shell-text: #0f172a;
   --color-shell-text-secondary: #475569;
-  --color-shell-text-muted: #94a3b8;
+  --color-shell-text-muted: #64748b;
   --color-shell-accent: #3b82f6;
   --color-shell-accent-hover: #2563eb;
   --color-glass-bg: rgba(255, 255, 255, 0.8);
@@ -55,11 +55,7 @@
 }
 
 /* ===== Base Styles ===== */
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
+/* Tailwind preflight supplies the reset inside the base layer. */
 
 html,
 body,
@@ -190,6 +186,14 @@ body,
 
 .tiptap-editor .ProseMirror p {
   margin: 0.5rem 0;
+}
+
+.tiptap-editor .ProseMirror ul {
+  list-style: disc;
+}
+
+.tiptap-editor .ProseMirror ol {
+  list-style: decimal;
 }
 
 .tiptap-editor .ProseMirror ul,

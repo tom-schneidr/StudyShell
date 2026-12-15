@@ -40,5 +40,5 @@ export function readStoredChatWidth(storage: Pick<Storage, "getItem">): number {
 }
 
 export function readStoredChatPanelVisible(storage: Pick<Storage, "getItem">): boolean {
-  return parseStoredBoolean(storage.getItem(STORAGE_KEYS.chatPanelVisible), true);
+  return parseStoredBoolean(storage.getItem(STORAGE_KEYS.chatPanelVisible), false);
 }

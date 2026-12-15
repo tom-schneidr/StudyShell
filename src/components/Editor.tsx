@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { X, Loader2, Columns2 } from "lucide-react";
+import { X, Loader2, Columns2, BookOpen, FolderOpen } from "lucide-react";
 import { FileTypeIcon } from "../utils/fileIcons";
 import { Splitpanes, Pane } from "splitpanes";
 import "splitpanes/dist/splitpanes.css";
@@ -16,6 +16,8 @@ const CodeEditor = lazy(() => import("./CodeEditor"));
 const FlashcardStudio = lazy(() => import("./FlashcardStudio"));
 
 interface EditorProps {
+  hasWorkspace: boolean;
+  onOpenFolder: () => void;
   activeFile: FileNode | null;
   openTabs: FileNode[];
   fileContent: string | null;
@@ -48,6 +50,8 @@ export default function Editor({
   binaryLoading,
   notebookData,
   pdfAnnotations,
+  hasWorkspace,
+  onOpenFolder,
   onSaveFile,
   onSelectTab,
   onCloseTab,
@@ -65,7 +69,7 @@ export default function Editor({
   ai,
 }: EditorProps) {
   if (!activeFile) {
-    return <EmptyState />;
+    return <EmptyState hasWorkspace={hasWorkspace} onOpenFolder={onOpenFolder} />;
   }
 
   const renderSingleContent = (
@@ -352,17 +356,33 @@ function ContentLoading({ label }: { label: string }) {
   );
 }
 
-function EmptyState() {
+function EmptyState({
+  hasWorkspace,
+  onOpenFolder,
+}: Pick<EditorProps, "hasWorkspace" | "onOpenFolder">) {
   return (
-    <div className="h-full flex items-center justify-center bg-shell-surface">
-      <div className="text-center px-6 max-w-sm">
-        <p className="text-[14px] text-shell-text mb-1">No file open</p>
-        <p className="text-[12px] text-shell-text-muted leading-relaxed">
-          Pick a file from the sidebar, or press{" "}
-          <kbd className="px-1 py-0.5 rounded border border-shell-border bg-shell-bg font-mono text-[11px]">
-            Ctrl+K
-          </kbd>{" "}
-          for commands.
+    <div className="h-full flex items-center justify-center bg-shell-surface overflow-auto">
+      <div className="text-center px-6 max-w-md">
+        <BookOpen className="mx-auto mb-5 text-shell-accent" size={42} strokeWidth={1.5} />
+        <h1 className="text-3xl font-semibold tracking-tight mb-3">StudyShell</h1>
+        <p className="text-shell-text-secondary text-base mb-6">
+          {hasWorkspace
+            ? "Select a file from the sidebar to start studying."
+            : "Open a folder of notes, PDFs or code to get started."}
+        </p>
+        {!hasWorkspace && (
+          <button
+            onClick={onOpenFolder}
+            className="inline-flex gap-2 items-center rounded-md bg-shell-accent text-shell-bg px-5 py-2.5 font-semibold hover:bg-shell-accent-hover cursor-pointer"
+          >
+            <FolderOpen size={16} /> Open folder
+          </button>
+        )}
+        <p className="mt-7 text-shell-text-muted">
+          Command palette{" "}
+          <kbd className="ml-2 px-2 py-1 rounded border border-shell-border bg-shell-bg font-mono text-xs">
+            Ctrl + K
+          </kbd>
         </p>
       </div>
     </div>

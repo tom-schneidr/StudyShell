@@ -1318,6 +1318,8 @@ export default function App() {
 
         <div className="flex-1 min-h-0 relative">
           <Editor
+            hasWorkspace={Boolean(fs.rootPath)}
+            onOpenFolder={fs.selectRootFolder}
             activeFile={activeFile}
             openTabs={openTabs}
             fileContent={fileContent}
